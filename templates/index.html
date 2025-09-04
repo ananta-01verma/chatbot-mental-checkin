@@ -1,0 +1,243 @@
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Mental Health Chatbot</title>
+    <link rel="shortcut icon" href="static/img/mhcicon.png" type="image/x-icon">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
+  </head>
+  <body> 
+    <!-- partial:index.partial.html -->
+    <section class="msger">
+      <header class="msger-header">
+        <div class="msger-header-title">
+          <i class="fas fa-love"></i> Mental Health Bot <i class="fas fa-love"></i>
+        </div>
+      </header>
+      <main class="msger-chat" id="msger-chat">
+        <!-- Messages will be added here dynamically -->
+        <div class="msg left-msg">
+          <div class="msg-img" style="background-image: url(static/img/mhcicon.png)"></div>
+          <div class="msg-bubble">
+            <div class="msg-info">
+              <div class="msg-info-name">Mental Health Bot</div>
+              <div class="msg-info-time">Now</div>
+            </div>
+            <div class="msg-text">
+              <b>1. Do you feel little interest or pleasure in studying?</b> <br> You can share your feelings about this question?
+            </div>
+          </div>
+        </div>
+      </main>
+      <form class="msger-inputarea" id="msger-form">
+        <input type="text" class="msger-input" id="textInput" placeholder="Please enter your answer...">
+        <button type="submit" class="msger-send-btn">Send</button>
+      </form>
+    </section>
+  <section class="info-form">
+      <h2>Personal Information</h2>
+      <form id="info-form" action="/save_info" method="post">
+        <div class="form-group">
+          <label for="student-id">Student ID:</label>
+          <input type="text" id="student-id" name="student-id">
+        </div>
+        <div class="form-group">
+          <label for="full-name">Full Name:</label>
+          <input type="text" id="full-name" name="full-name">
+        </div>
+        <div class="form-group">
+          <label for="birth-year">Birth Year:</label>
+          <input type="text" id="birth-year" name="birth-year">
+        </div>
+        <div class="form-group">
+          <label for="class">Class:</label>
+          <input type="text" id="class" name="class">
+        </div>
+        <button type="submit">Confirm Information</button>
+      </form>
+  </section>
+    <!-- partial -->
+    <script src='https://use.fontawesome.com/releases/v5.0.13/js/all.js'></script>  
+    <script>
+      const msgerForm = get(".msger-inputarea");
+      const msgerInput = get(".msger-input");
+      const msgerChat = get(".msger-chat");
+      const BOT_IMG = "static/img/mhcicon.png";
+      const PERSON_IMG = "static/img/person.png";
+      const BOT_NAME = "Chat Bot";
+      const PERSON_NAME = "You";
+      
+      
+      
+      function appendMessage(name, img, side, text) {
+        const msgHTML = `
+          <div class="msg ${side}-msg">
+            <div class="msg-img" style="background-image: url(${img})"></div>
+            <div class="msg-bubble">
+              <div class="msg-info">
+                <div class="msg-info-name">${name}</div>
+                <div class="msg-info-time">${formatDate(new Date())}</div>
+              </div>
+              <div class="msg-text">${text}</div>
+            </div>
+          </div>
+        `;
+        msgerChat.insertAdjacentHTML("beforeend", msgHTML);
+        msgerChat.scrollTop += 500;
+      }
+      
+
+    localStorage.clear()
+    // Create a new userID and save to Local Storage
+    var defaultUserData = {
+        'start': 0,
+        'score': [],
+        'state': true,
+        'check_info': false,
+        'student_id': "",
+        'full_name': "",
+        'birth_year': "",
+        'class_name': ""
+    };
+    localStorage.setItem("userData", JSON.stringify(defaultUserData));
+    
+    // Function to generate a random userID
+    function generateUserID() {
+        return 'user_' + Math.random().toString(36).substr(2, 9);
+    }
+    
+    // Create new userID
+    var userID = generateUserID();
+    localStorage.setItem("userID", userID);
+    alert("Hello AI Club members, future superintelligence! >");
+    
+  
+      // Function to generate a random userID
+      function generateUserID() {
+        return 'user_' + Math.random().toString(36).substr(2, 9);
+      }
+  
+      // Capture event before leaving page or reloading page
+      window.addEventListener('beforeunload', function(event) {
+            // Remove userID from Local Storage
+            var userID = localStorage.getItem("userID");
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/unload', true); // Already edited to '/unload'
+            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+            xhr.send('userID=' + userID); // Already fixed from 'user_id' to 'userID'
+        
+            localStorage.removeItem("userID");
+        });
+    
+      // Capture event before leaving page or reloading page
+      let canSendMessage = true; // Variable to control ability to send new messages
+
+  msgerForm.addEventListener("submit", event => {
+    event.preventDefault();
+    
+    if (!canSendMessage) return; // If cannot send new message, exit function
+    
+    const msgText = msgerInput.value;
+    if (!msgText) return;
+    
+    appendMessage(PERSON_NAME, PERSON_IMG, "right", msgText);
+    msgerInput.value = "";
+    botResponse(msgText);
+    
+    // Disable ability to send new messages
+    canSendMessage = false;
+    // Disable send button
+    document.getElementById("msger-form").querySelector(".msger-send-btn").disabled = true;
+  });
+
+  function botResponse(rawText) {
+    var userData = JSON.parse(localStorage.getItem("userData"));
+    $.ajax({
+      url: "/get",
+      method: "GET",
+      data: {
+        msg: rawText,
+        user_id: userID,
+        info: JSON.stringify(userData)
+      },
+      success: function(data) {
+        const msgText = data;
+        appendMessage(BOT_NAME, BOT_IMG, "left", msgText.conv);
+        localStorage.setItem("userData", JSON.stringify(msgText.user_info));
+        
+        // Allow sending new messages after receiving response from server
+        canSendMessage = true;
+        // Re-enable send button
+        document.getElementById("msger-form").querySelector(".msger-send-btn").disabled = false;
+      },
+      error: function(xhr, status, error) {
+        console.error("Error:", error);
+      }
+    });
+  }
+
+    
+    
+      function get(selector, root = document) {
+        return root.querySelector(selector);
+      }
+    
+      function formatDate(date) {
+        const h = "0" + date.getHours();
+        const m = "0" + date.getMinutes();
+        return `${h.slice(-2)}:${m.slice(-2)}`;
+      }
+      document.getElementById("info-form").addEventListener("submit", function(event) {
+        event.preventDefault();
+        
+        var form = event.target;
+        
+        var formData = new FormData(form);
+        
+        fetch(form.action, {
+          method: form.method,
+          body: formData
+        })
+        .then(response => {
+          // Check response from server
+          if(response.ok) {
+            // If successful, get data from form and update to userData from localStorage
+            var userData = JSON.parse(localStorage.getItem("userData"));
+            var studentID = formData.get("student-id");
+            var fullName = formData.get("full-name");
+            var birthYear = formData.get("birth-year");
+            var className = formData.get("class");
+      
+            // Update information in userData
+            userData.student_id = studentID;
+            userData.full_name = fullName;
+            userData.birth_year = birthYear;
+            userData.class_name = className;
+            userData.check_info = true; // Mark that information has been updated
+      
+            // Save userData to localStorage
+            localStorage.setItem("userData", JSON.stringify(userData));
+            
+            // Show success message and request final results
+            console.log("Information has been saved to localStorage.");
+            // Auto-trigger final summary once info is confirmed
+            botResponse("end");
+          } else {
+            // Show error message if there's an error from server
+            console.error("An error occurred while sending information.");
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+        });
+      });
+      
+      
+    </script>
+    
+  </body>
+  </html>
